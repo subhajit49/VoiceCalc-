@@ -1,0 +1,33 @@
+name: Build Offline Bengali VoiceCalc APK
+on: [push, workflow_dispatch]
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip Project
+        run: unzip -o VoiceCalc_Offline_APK_Project.zip -d .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Download Sherpa-ONNX AAR
+        run: |
+          mkdir -p app/libs
+          AAR_URL=$(curl -sL "https://api.github.com/repos/k2-fsa/sherpa-onnx/releases?per_page=20" | python3 -c "import sys,json; rels=json.load(sys.stdin); urls=[a['browser_download_url'] for r in rels for a in r.get('assets',[]) if a['name'].startswith('sherpa-onnx-') and a['name'].endswith('.aar') and 'static' not in a['name']]; print(urls[0] if urls else '')")
+          curl -fL "$AAR_URL" -o app/libs/sherpa-onnx.aar
+      - name: Download Offline Bengali Model
+        run: |
+          mkdir -p app/src/main/assets/bn-model
+          curl -fL "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09.tar.bz2" -o /tmp/bn.tar.bz2
+          tar -xjf /tmp/bn.tar.bz2 -C /tmp
+          cp /tmp/sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09/{encoder.onnx,decoder.onnx,joiner.onnx,tokens.txt} app/src/main/assets/bn-model/
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoiceCalc-Offline-Bengali-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
