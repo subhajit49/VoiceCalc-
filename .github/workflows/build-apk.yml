@@ -1,4 +1,4 @@
-name: Build Offline Bengali VoiceCalc APK
+name: Build VoiceCalc Online + AI APK
 on: [push, workflow_dispatch]
 jobs:
   build-apk:
@@ -8,11 +8,6 @@ jobs:
       - name: Unzip Project
         run: |
           ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: No .zip file found in repo!"
-            exit 1
-          fi
-          echo "Unzipping: $ZIP_FILE"
           unzip -o "$ZIP_FILE" -d .
       - uses: actions/setup-java@v4
         with:
@@ -21,25 +16,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Download Sherpa-ONNX AAR
-        run: |
-          mkdir -p app/libs
-          AAR_URL=$(curl -sL -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/k2-fsa/sherpa-onnx/releases?per_page=20" | python3 -c "import sys,json; rels=json.load(sys.stdin); urls=[a['browser_download_url'] for r in rels for a in r.get('assets',[]) if a['name'].startswith('sherpa-onnx-') and a['name'].endswith('.aar') and 'static' not in a['name']]; print(urls[0] if urls else '')")
-          if [ -z "$AAR_URL" ]; then
-            echo "ERROR: Could not find sherpa-onnx AAR"
-            exit 1
-          fi
-          echo "Downloading AAR: $AAR_URL"
-          curl -fL "$AAR_URL" -o app/libs/sherpa-onnx.aar
-      - name: Download Offline Bengali Model
-        run: |
-          mkdir -p app/src/main/assets/bn-model
-          curl -fL "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09.tar.bz2" -o /tmp/bn.tar.bz2
-          tar -xjf /tmp/bn.tar.bz2 -C /tmp
-          cp /tmp/sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09/{encoder.onnx,decoder.onnx,joiner.onnx,tokens.txt} app/src/main/assets/bn-model/
       - name: Build APK
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: VoiceCalc-Offline-Bengali-APK
+          name: VoiceCalc-Online-AI-APK
           path: app/build/outputs/apk/debug/app-debug.apk
