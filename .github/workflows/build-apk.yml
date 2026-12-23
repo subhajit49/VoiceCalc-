@@ -6,7 +6,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip Project
-        run: unzip -o VoiceCalc_Offline_APK_Project.zip -d .
+        run: |
+          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No .zip file found in repo!"
+            exit 1
+          fi
+          echo "Unzipping: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d .
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -17,7 +24,12 @@ jobs:
       - name: Download Sherpa-ONNX AAR
         run: |
           mkdir -p app/libs
-          AAR_URL=$(curl -sL "https://api.github.com/repos/k2-fsa/sherpa-onnx/releases?per_page=20" | python3 -c "import sys,json; rels=json.load(sys.stdin); urls=[a['browser_download_url'] for r in rels for a in r.get('assets',[]) if a['name'].startswith('sherpa-onnx-') and a['name'].endswith('.aar') and 'static' not in a['name']]; print(urls[0] if urls else '')")
+          AAR_URL=$(curl -sL -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/k2-fsa/sherpa-onnx/releases?per_page=20" | python3 -c "import sys,json; rels=json.load(sys.stdin); urls=[a['browser_download_url'] for r in rels for a in r.get('assets',[]) if a['name'].startswith('sherpa-onnx-') and a['name'].endswith('.aar') and 'static' not in a['name']]; print(urls[0] if urls else '')")
+          if [ -z "$AAR_URL" ]; then
+            echo "ERROR: Could not find sherpa-onnx AAR"
+            exit 1
+          fi
+          echo "Downloading AAR: $AAR_URL"
           curl -fL "$AAR_URL" -o app/libs/sherpa-onnx.aar
       - name: Download Offline Bengali Model
         run: |
