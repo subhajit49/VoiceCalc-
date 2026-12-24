@@ -1,4 +1,4 @@
-name: Build VoiceCalc Online + AI APK
+name: Build VoiceCalc Gemini Audio APK
 on: [push, workflow_dispatch]
 jobs:
   build-apk:
@@ -6,9 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip Project
-        run: |
-          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
-          unzip -o "$ZIP_FILE" -d .
+        run: unzip -o VoiceCalc_Gemini_Audio_APK_Project.zip -d .
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -20,5 +18,5 @@ jobs:
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: VoiceCalc-Online-AI-APK
+          name: VoiceCalc-Gemini-Audio-APK
           path: app/build/outputs/apk/debug/app-debug.apk
